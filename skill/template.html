@@ -1,0 +1,1721 @@
+<meta charset="utf-8">
+<title>DesignOps — System Blueprint</title>
+<style>
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url(data:font/woff2;base64,__FONT_BASE64__) format('woff2');
+}
+
+:root {
+  --ground: #d9d2ab;
+  --ground-raised: #cec6a0;
+  --ground-panel: #e8e3ca;
+  --ink: #211d14;
+  --ink-dim: #6b6449;
+  --ink-faint: #a89f79;
+  --paper: #1c1810;
+  --paper-dim: #47412e;
+  --accent: #211d14;
+  --accent-dim: #d9d2ab;
+  --live: #4f6b3f;
+  --idle: #8a8266;
+  --crit: #8a3f2c;
+  --face-top: #d2cb9d;
+  --face-left: #a99f76;
+  --face-right: #bdb389;
+  --face-top-hi: #211d14;
+  --face-left-hi: #211d14;
+  --face-right-hi: #211d14;
+  --border: #211d14;
+  --radius: 2px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--paper);
+  font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection { background: var(--accent); color: var(--ground); }
+
+/* ---------- Header ---------- */
+
+.topbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--ground-raised);
+  padding: 0 20px;
+  flex-wrap: wrap;
+}
+
+.stats {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.stat {
+  padding: 12px 20px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  min-width: 0;
+}
+.stat:first-child { padding-left: 0; }
+
+.stat-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stat-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--paper);
+  white-space: nowrap;
+}
+
+.stat-value .dim { color: var(--paper-dim); font-weight: 400; }
+.stat-value .warn { color: var(--accent); }
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+
+button.ctrl {
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+button.ctrl:hover { border-color: var(--ink); color: var(--ink); background: var(--ground-panel); }
+button.ctrl:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
+button.ctrl.primary { color: var(--ground); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+button.ctrl.primary:hover { background: #3a3626; }
+button.ctrl.active { color: var(--ground); background: var(--ink); border-color: var(--ink); }
+
+/* ---------- Body grid ---------- */
+
+.body-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 226px 1fr 380px;
+  min-height: 0;
+}
+
+/* ---------- Legend ---------- */
+
+.legend {
+  border-right: 1px solid var(--border);
+  background: var(--ground-raised);
+  overflow-y: auto;
+  padding: 16px 0 24px;
+}
+
+.legend-title {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  padding: 4px 16px;
+}
+
+.legend-group {
+  margin-top: 14px;
+}
+
+.legend-group-title {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--paper-dim);
+  text-transform: uppercase;
+  padding: 6px 16px 4px;
+  border-top: 1px solid var(--ink-faint);
+  margin-top: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 16px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+.legend-item:hover, .legend-item.hovered { background: var(--ground-panel); }
+.legend-item.selected { background: var(--ground-panel); border-left-color: var(--accent); font-weight: 700; }
+.legend-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.legend-code {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--ground-panel);
+  border: 1px solid var(--ink-faint);
+  border-radius: var(--radius);
+  width: 28px;
+  min-width: 28px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+.legend-code.idle { color: var(--idle); border-style: dashed; }
+
+.legend-label {
+  font-size: 12px;
+  color: var(--paper);
+  flex: 1;
+  line-height: 1.3;
+}
+
+.legend-count {
+  font-size: 11px;
+  color: var(--ink-dim);
+  min-width: 16px;
+  text-align: right;
+}
+
+/* ---------- Canvas ---------- */
+
+.canvas-wrap {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 30%, var(--ground-raised) 0%, var(--ground) 70%);
+  cursor: grab;
+}
+.canvas-wrap.dragging { cursor: grabbing; }
+
+.canvas-wrap svg { display: block; width: 100%; height: 100%; }
+
+.canvas-back-btn {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ground);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.canvas-back-btn:hover { background: #3a3626; }
+.canvas-back-btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.canvas-back-btn[hidden] { display: none; }
+
+.detail-cube { cursor: pointer; }
+.detail-cube .mini-face { stroke: var(--border); stroke-width: 1; transition: filter 120ms ease; }
+.detail-cube:hover .mini-face { filter: brightness(0.9); }
+.detail-cube.selected .mini-face { stroke: var(--accent); stroke-width: 2; }
+.detail-cube:focus-visible .mini-face { stroke: var(--accent); stroke-width: 2; }
+
+.subitem-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--ground-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  line-height: 1.55;
+  word-break: break-word;
+  margin: 4px 0 0;
+}
+.detail-tile-kind {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 700;
+  fill: var(--ink);
+  pointer-events: none;
+  letter-spacing: 0.01em;
+}
+.detail-hub-line { fill: none; stroke: var(--ink-faint); stroke-width: 1; opacity: 0.7; }
+.detail-rel-line { fill: none; stroke: var(--ink-dim); stroke-width: 1.2; opacity: 0.85; }
+.detail-group-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: var(--ink);
+  text-transform: uppercase;
+}
+.detail-scene-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+.detail-scene-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  fill: var(--ink-dim);
+}
+
+.zoom-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 5;
+}
+.zoom-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  background: var(--ground-raised);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.zoom-btn:hover { color: var(--paper); border-color: var(--ink); }
+.zoom-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.iso-block { cursor: pointer; }
+.iso-block .face { stroke: var(--border); stroke-width: 1.1; transition: filter 120ms ease; }
+.iso-block:hover .face, .iso-block.hovered .face { filter: brightness(0.92); }
+.iso-block.selected .face { stroke: var(--accent); stroke-width: 2.2; }
+.iso-block.dashed .face { stroke-dasharray: 3 3; }
+.iso-block.pulsing .face { filter: brightness(0.88); }
+.iso-block:focus-visible .face { stroke: var(--accent); stroke-width: 2.2; }
+
+.iso-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--paper);
+  pointer-events: none;
+  letter-spacing: 0.02em;
+}
+.iso-label.idle { fill: var(--idle); }
+.iso-sublabel {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  fill: var(--ink-dim);
+  pointer-events: none;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.conn-line { fill: none; stroke: var(--ink-dim); stroke-width: 1; opacity: 0.75; }
+.conn-line.cycle { stroke: var(--ink); stroke-width: 1.3; opacity: 1; }
+.conn-node { fill: var(--ground); stroke: var(--ink); stroke-width: 1; }
+
+.flow-pulse { fill: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); }
+
+.floor-hint {
+  fill: var(--ink-faint);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--ground-panel);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  font-size: 11px;
+  color: var(--paper);
+  max-width: 230px;
+  line-height: 1.4;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 100ms ease;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+}
+.tooltip.show { opacity: 1; }
+.tooltip b { color: var(--accent); }
+
+/* ---------- Panel ---------- */
+
+.panel {
+  border-left: 1px solid var(--border);
+  background: var(--ground-raised);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panel-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.panel-tab {
+  flex: 1;
+  font-family: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 12px 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.panel-tab:hover { color: var(--paper-dim); }
+.panel-tab.active { color: var(--paper); border-bottom-color: var(--accent); background: var(--ground-panel); }
+.panel-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 22px 32px;
+}
+
+.panel-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.panel-h1 {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--paper);
+  margin: 0 0 4px;
+  text-wrap: balance;
+  line-height: 1.25;
+}
+
+.panel-sub {
+  font-size: 12px;
+  color: var(--paper-dim);
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.panel-section-title {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  margin: 22px 0 8px;
+  border-top: 1px solid var(--ink-faint);
+  padding-top: 16px;
+}
+.panel-section-title:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+
+.panel-body p {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--paper-dim);
+  margin: 0 0 12px;
+  max-width: 62ch;
+}
+.panel-body p:last-child { margin-bottom: 0; }
+
+.hl {
+  background: var(--accent);
+  color: var(--ground);
+  padding: 0 3px;
+  border-radius: 2px;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.panel-body code {
+  font-family: inherit;
+  background: var(--ground-panel);
+  border: 1px solid var(--ink-faint);
+  color: var(--ink);
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 11.5px;
+}
+
+.detail-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--ground-panel);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--ink-faint);
+  font-size: 11.5px;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-row .k { color: var(--ink-dim); }
+.detail-row .v { color: var(--paper); font-weight: 700; text-align: right; }
+.detail-row .v.live { color: var(--live); }
+.detail-row .v.idle { color: var(--idle); }
+.detail-row .v.crit { color: var(--crit); }
+
+.struct-group {
+  padding: 7px 10px 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-dim);
+  background: var(--ground);
+  border-top: 1px solid var(--border);
+}
+.struct-list { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
+.struct-group:first-child { border-top: none; }
+.struct-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--ground-panel);
+  border-top: 1px solid var(--ink-faint);
+}
+.struct-list > .struct-row:first-child { border-top: none; }
+.struct-kind {
+  flex-shrink: 0;
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  text-align: center;
+  min-width: 36px;
+  letter-spacing: 0.01em;
+  color: var(--ink-dim);
+}
+.struct-text { font-size: 11px; color: var(--paper); line-height: 1.5; word-break: break-word; }
+.struct-note { display: block; font-size: 10px; color: var(--ink-dim); margin-top: 1px; }
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 0 16px;
+  font-family: inherit;
+}
+.back-link:hover { color: var(--paper); }
+
+/* ---------- Footer ---------- */
+
+.footer-hints {
+  border-top: 1px solid var(--border);
+  background: var(--ground-raised);
+  padding: 9px 20px;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  color: var(--ink-dim);
+  text-align: center;
+  flex-shrink: 0;
+}
+.footer-hints kbd, .footer-hints .sep { color: var(--ink-dim); }
+.footer-hints .arrow { color: var(--accent); }
+
+/* ---------- Scrollbars ---------- */
+
+.legend::-webkit-scrollbar, .panel-body::-webkit-scrollbar { width: 9px; }
+.legend::-webkit-scrollbar-track, .panel-body::-webkit-scrollbar-track { background: transparent; }
+.legend::-webkit-scrollbar-thumb, .panel-body::-webkit-scrollbar-thumb { background: var(--ink-faint); border-radius: 5px; }
+.legend::-webkit-scrollbar-thumb:hover, .panel-body::-webkit-scrollbar-thumb:hover { background: var(--ink-dim); }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 980px) {
+  .body-grid { grid-template-columns: 1fr; grid-template-rows: auto 56vh auto; }
+  .legend { border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
+  .panel { border-left: none; border-top: 1px solid var(--border); }
+  .stat { padding: 10px 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+</style>
+
+<div class="topbar">
+  <div class="stats" id="statsRow"></div>
+  <div class="controls">
+    <button class="ctrl primary" id="btnFlow" type="button">▶ RESUME THE FLOW</button>
+    <button class="ctrl" id="btnStep" type="button">TRACE ONE STEP</button>
+    <button class="ctrl" id="btnReset" type="button">RESET VIEW</button>
+  </div>
+</div>
+
+<div class="body-grid">
+  <aside class="legend" id="legend"></aside>
+
+  <main class="canvas-wrap" id="canvasWrap">
+    <svg id="scene" viewBox="0 0 1760 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Isometric system diagram of the DesignOps codebase"></svg>
+    <button class="canvas-back-btn" id="canvasBackBtn" type="button" hidden>← BACK TO SYSTEM</button>
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+      <button class="zoom-btn" id="zoomOut" type="button" aria-label="Zoom out">–</button>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+  </main>
+
+  <aside class="panel">
+    <div class="panel-tabs">
+      <button class="panel-tab active" id="tabWhat" type="button">What it does</button>
+      <button class="panel-tab" id="tabHow" type="button">How it's built</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+</div>
+
+<div class="footer-hints">
+  <span class="arrow">CLICK</span> TO GO INSIDE <span class="sep">·</span> ESC OR BACK TO COME BACK OUT <span class="sep">·</span> HOVER TO READ <span class="sep">·</span> DRAG TO PAN <span class="sep">·</span> SCROLL TO ZOOM
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     DATA — replace everything from here down to "END DATA" with
+     the target codebase's real content. Everything below "END DATA"
+     is the rendering/interaction engine and is codebase-agnostic —
+     leave it alone unless you're deliberately extending a feature.
+     This DesignOps content is left in place as a worked example of
+     the exact object shapes each section expects.
+     ============================================================ */
+
+  var GROUPS = [
+    { id: 'cycle', title: 'The Request Cycle' },
+    { id: 'support', title: 'Supporting the Cycle' },
+    { id: 'engine', title: 'The Background Engine' },
+    { id: 'dark', title: 'Engines — Not Switched On' },
+    { id: 'out', title: 'What Comes Out' }
+  ];
+
+  var BLOCKS = [
+    { code: 'UI', label: 'Frontend Views', group: 'cycle', col: 0, row: 5, size: 'md', count: 26,
+      desc: '26 React components across 16 routed pages — Kanban/list/calendar job views, the enquiry board, billing documents, reports.',
+      detail: [['Files','26 .tsx'],['Routed pages','16'],['State source','AppContext via useApp()'],['Route guard','client-side, in AppShell'],['Status','live']],
+      tech: ['Every component reads state through <code>useApp()</code> — none hold their own fetch logic or duplicate server state locally. The route guard in <code>src/app/(app)/layout.tsx</code> is a <code>useEffect</code> that redirects to <code>/login</code>, gated on <code>isLoading</code> so it never flash-redirects a logged-in user while <code>/auth/me</code> is still resolving on refresh.',
+        '<code>Avatar.tsx</code> renders initials whenever <code>avatarUrl</code> is null instead of leaving a broken <code>&lt;img&gt;</code> icon — that was a real bug, caught from a screenshot, fixed once and applied at all ~10 call sites rather than patched per-view.'],
+      struct: [
+        { kind: 'view', text: 'JobsView.tsx', note: 'Kanban / List / Calendar — the main operations surface' },
+        { kind: 'view', text: 'JobDrawer.tsx', note: 'job detail — Details / Comments / Files / History tabs' },
+        { kind: 'view', text: 'EnquiriesView.tsx', note: 'board + detail: brief, notes, follow-ups, task conversion' },
+        { kind: 'view', text: 'BillingDocumentsView.tsx', note: 'quotations/proforma/tax invoices/challans, one unified doc model' },
+        { kind: 'view', text: 'BillingView.tsx · QuotationsView.tsx', note: 'legacy invoice/quotation views, kept alongside the unified one' },
+        { kind: 'view', text: 'ClientsView.tsx · VendorsView.tsx · UsersView.tsx', note: 'master data CRUD' },
+        { kind: 'view', text: 'ReportsView.tsx · PerformanceView.tsx', note: 'analytics — conversion/task trend, SLA compliance' },
+        { kind: 'view', text: 'DocumentsView.tsx · DiscussionView.tsx · NotesView.tsx', note: '' },
+        { kind: 'view', text: 'AdminPanel.tsx · SettingsView.tsx', note: '' },
+        { kind: 'shared', text: 'Avatar.tsx', note: 'initials fallback + onError handling, ~10 call sites' },
+        { kind: 'shared', text: 'Sidebar.tsx · RoleSwitcher.tsx', note: 'nav + read-only role badge' },
+        { kind: 'shared', text: 'PieChart.tsx · ClientDateTime.tsx', note: 'small presentational primitives' }
+      ] },
+    { code: 'CTX', label: 'App Context', group: 'cycle', col: 1, row: 4, size: 'md', count: 1,
+      desc: 'One 1,149-line file holding ~45 async functions. Every mutation from every view funnels through here before it becomes a fetch.',
+      detail: [['File','AppContext.tsx'],['Lines','1,149'],['Exposed functions','~45'],['Mount sequence','parallel GETs, per-cluster 403-tolerant'],['Status','live']],
+      tech: ['The conversion from localStorage kept every function’s <b>name and parameter signature</b> identical — only the body changed, from a synchronous <code>setState</code> to an <code>await apiFetch()</code>. That meant most of the ~40 call sites across components needed zero changes: React doesn’t care whether the caller awaited the setter.',
+        'List endpoints (jobs, enquiries) omit heavier nested fields — comments, notes, attachments — to keep payloads small. <code>fetchJobDetail()</code> / <code>fetchEnquiryDetail()</code> backfill them on demand, called from a <code>useEffect</code> keyed on whichever id is currently open in a drawer.'],
+      struct: [
+        { kind: 'fn', text: 'login(email, password) → Promise<void>', group: 'auth' },
+        { kind: 'fn', text: 'logout() → void', group: 'auth' },
+        { kind: 'fn', text: 'addJob(jobData) → Promise<Job>', group: 'jobs' },
+        { kind: 'fn', text: 'updateJobStatus(jobId, status) → Promise<void>', group: 'jobs' },
+        { kind: 'fn', text: 'assignJob(jobId, designerId?, reviewerId?, vendorId?) → Promise<void>', group: 'jobs' },
+        { kind: 'fn', text: 'submitRevision(jobId, comments, fileName?) → Promise<void>', group: 'jobs' },
+        { kind: 'fn', text: 'reviewRevision(jobId, revisionId, approved, feedback) → Promise<void>', group: 'jobs' },
+        { kind: 'fn', text: 'addComment(jobId, text) → Promise<void>', group: 'jobs' },
+        { kind: 'fn', text: 'getJobTimeStats(jobId) → JobTimeStats', group: 'jobs' },
+        { kind: 'fn', text: 'getDesignerStats(designerId) → DesignerStats', group: 'jobs' },
+        { kind: 'fn', text: 'fetchJobDetail(jobId) → Promise<Job & {…}>', group: 'jobs' },
+        { kind: 'fn', text: 'addEnquiry(enquiryData) → Promise<Enquiry>', group: 'enquiries' },
+        { kind: 'fn', text: 'fetchEnquiryDetail(enquiryId) → Promise<Enquiry>', group: 'enquiries' },
+        { kind: 'fn', text: 'convertEnquiryToClient(enquiryId) → Promise<void>', group: 'enquiries' },
+        { kind: 'fn', text: 'convertEnquiryToTasks(enquiryId, tasksList) → Promise<void>', group: 'enquiries' },
+        { kind: 'fn', text: 'simulateJustDialIncoming(subject, clientName, contactPerson, phone, email, requirement)', group: 'enquiries' },
+        { kind: 'fn', text: 'addBillingDocument(data) → Promise<BillingDocument>', group: 'billing' },
+        { kind: 'fn', text: 'recordDocumentPayment(docId, lines, date?) → Promise<void>', group: 'billing' },
+        { kind: 'fn', text: 'convertDocument(id, toType) → Promise<BillingDocument | undefined>', group: 'billing' },
+        { kind: 'fn', text: '+ 27 more — clients, vendors, products, challans, notifications…', group: 'other' }
+      ] },
+    { code: 'API', label: 'API Client', group: 'cycle', col: 2, row: 5, size: 'sm', count: 1,
+      desc: 'Generic fetch wrapper: attaches the JWT, decodes camelCase JSON, retries once through /auth/refresh on a 401, then gives up and redirects to login.',
+      detail: [['File','api-client.ts'],['Refresh','single-flight — concurrent 401s share one call'],['Upload','apiUpload() — multipart, separate path'],['Login','raw fetch, form-encoded, not JSON']],
+      tech: ['<code>/auth/login</code> is the one endpoint that skips <code>apiFetch</code> entirely — FastAPI’s <code>OAuth2PasswordRequestForm</code> expects <code>application/x-www-form-urlencoded</code> with <code>username</code>/<code>password</code> fields, not a JSON body, so it gets its own raw <code>fetch()</code>.',
+        'If a burst of requests all come back <code>401</code> at once, they don’t each fire their own refresh — <code>apiFetch</code> shares a single in-flight <code>/auth/refresh</code> promise across all of them, then retries every waiting request once it resolves.'],
+      struct: [
+        { kind: 'fn', text: 'apiFetch<T>(path, options) → Promise<T>' },
+        { kind: 'fn', text: 'apiUpload<T>(path, file, filename) → Promise<T>' },
+        { kind: 'fn', text: 'login(email, password) → { accessToken, refreshToken }' },
+        { kind: 'fn', text: 'unwrapPage<T>(page: Page<T>) → T[]' },
+        { kind: 'fn', text: 'getAccessToken() / setTokens() / clearTokens()' },
+        { kind: 'const', text: 'API_BASE_URL — NEXT_PUBLIC_API_URL, default localhost:8000/api/v1' }
+      ] },
+    { code: 'RT', label: 'Routers', group: 'cycle', col: 3, row: 4, size: 'xl', count: 17,
+      desc: 'Seventeen FastAPI routers, one per domain — jobs, enquiries, billing documents, clients, reports, and more. 87 endpoints in total.',
+      detail: [['Files','17'],['Endpoints','87'],['GET','40'],['POST','33'],['PATCH','14'],['Auth pattern','require_roles(*roles) dependency, per-route'],['Envelope','Page[T] { items, total, skip, limit }']],
+      tech: ['Role checks aren’t scattered through business logic as scattered <code>if</code>s — they’re a single <code>Depends(require_roles(UserRole.ADMIN, ...))</code> declared on the route itself, so a 403 is rejected before the handler body ever runs, and the full authorization matrix is readable by grepping router files rather than tracing conditionals.',
+        'Every list endpoint returns the same <code>Page[T]</code> Pydantic generic instead of each router inventing its own pagination shape — <code>items</code>, <code>total</code>, <code>skip</code>, <code>limit</code>, always.'],
+      struct: [
+        { kind: 'GET', text: '/jobs', group: 'jobs.py — 14 routes' }, { kind: 'POST', text: '/jobs', group: 'jobs.py — 14 routes' },
+        { kind: 'GET', text: '/jobs/{id}', group: 'jobs.py — 14 routes' }, { kind: 'PATCH', text: '/jobs/{id}, /type, /assign, /status', group: 'jobs.py — 14 routes' },
+        { kind: 'GET', text: '/jobs/{id}/time-stats', group: 'jobs.py — 14 routes' }, { kind: 'GET', text: '/jobs/designers/leaderboard, /designers/{id}/stats', group: 'jobs.py — 14 routes' },
+        { kind: 'POST', text: '/jobs/{id}/comments, /revisions, /attachments', group: 'jobs.py — 14 routes' }, { kind: 'POST', text: '/jobs/{id}/revisions/{rid}/review', group: 'jobs.py — 14 routes' },
+        { kind: 'GET', text: '/enquiries', group: 'enquiries.py — 11 routes' }, { kind: 'POST', text: '/enquiries', group: 'enquiries.py — 11 routes' },
+        { kind: 'PATCH', text: '/enquiries/{id}, /status', group: 'enquiries.py — 11 routes' },
+        { kind: 'POST', text: '/enquiries/{id}/draft-reply', group: 'enquiries.py — 11 routes' },
+        { kind: 'POST', text: '/enquiries/{id}/notes, /attachments, /follow-ups', group: 'enquiries.py — 11 routes' },
+        { kind: 'POST', text: '/enquiries/{id}/convert-to-client, /convert-to-tasks', group: 'enquiries.py — 11 routes' },
+        { kind: 'GET', text: '/billing-documents, /{id}', group: 'billing_documents.py — 7 routes' }, { kind: 'POST', text: '/billing-documents', group: 'billing_documents.py — 7 routes' },
+        { kind: 'POST', text: '/billing-documents/{id}/convert, /payments, /send-reminder', group: 'billing_documents.py — 7 routes' },
+        { kind: 'GET', text: '/reports/outstanding, /payment-history, /revenue-trend', group: 'reports.py — 10 routes' },
+        { kind: 'GET', text: '/reports/enquiry-performance, /task-performance, /owner-conversions', group: 'reports.py — 10 routes' },
+        { kind: 'GET', text: '/reports/my-performance, /designer-performance/{id}', group: 'reports.py — 10 routes' },
+        { kind: 'GET', text: '/reports/conversion-trend, /task-trend', group: 'reports.py — 10 routes' },
+        { kind: 'file', text: 'clients.py, users.py, vendors.py — 4 routes each', group: 'CRUD routers' },
+        { kind: 'file', text: 'challans.py, quotations.py — GET/POST + one PATCH', group: 'CRUD routers' },
+        { kind: 'file', text: 'products.py — /products + /pricing-rules', group: 'CRUD routers' },
+        { kind: 'file', text: 'purchase_bills.py — /purchase-bills + /vendor-payments', group: 'CRUD routers' },
+        { kind: 'file', text: 'invoices.py — GET/POST + /{id}/pay', group: 'CRUD routers' },
+        { kind: 'file', text: 'finance.py — credit-debit-notes, retainers, ledger', group: 'CRUD routers' },
+        { kind: 'file', text: 'notifications.py — GET + /mark-all-read + /{id}/read', group: 'CRUD routers' },
+        { kind: 'file', text: 'auth.py — /login, /refresh, /me', group: 'CRUD routers' },
+        { kind: 'file', text: 'activity.py — GET (activity log)', group: 'CRUD routers' }
+      ] },
+    { code: 'SVC', label: 'Services', group: 'cycle', col: 4, row: 5, size: 'lg', count: 13,
+      desc: 'Framework-agnostic business logic, ported line-for-line from the frontend where one already existed: SLA math, GST splitting, numbering, analytics.',
+      detail: [['Files','13'],['sla.py','pct > 0.5 ON_TRACK · 0.1–0.5 AT_RISK · ≤ 0.1 CRITICAL'],['gst.py','CGST+SGST intra-state vs IGST inter-state'],['time_tracking.py','plan_transition() — pure state machine'],['DB access','none — every function is pure']],
+      tech: ['These carried the highest stakes in the backend: they had to reproduce the frontend’s TypeScript math <b>exactly</b>, not just plausibly — an agency’s real GST filings and SLA compliance numbers depend on it. <code>gst.py</code> compares the first two digits of a client’s GSTIN against the supplier’s state code (<code>\'27\'</code>, Maharashtra) to decide CGST+SGST vs IGST.',
+        '<code>time_tracking.py</code>’s <code>plan_transition()</code> takes a new job status and the currently-open time segments and returns which to close and which phase (if any) to open next — a pure function with no DB access; the caller in <code>jobs.py</code> does the actual writes.'],
+      struct: [
+        { kind: 'fn', text: 'get_job_time_stats(job, segments, *, now=None) → JobTimeStats', group: 'sla.py' },
+        { kind: 'fn', text: 'get_designer_stats(designer_id, name, jobs, work_segments, *, now=None) → DesignerStats', group: 'sla.py' },
+        { kind: 'fn', text: 'plan_transition(new_status, designer_id, open_segments) → SegmentTransitionPlan', group: 'time_tracking.py' },
+        { kind: 'fn', text: 'compute_gst(taxable, rate, customer_state_code=None) → GstSplit', group: 'gst.py' },
+        { kind: 'fn', text: 'compute_document_totals(items, customer_state_code=None) → DocumentTotals', group: 'gst.py' },
+        { kind: 'fn', text: 'state_code_from_gstin(gstin) → str | None', group: 'gst.py' },
+        { kind: 'fn', text: 'amount_in_words(amount: Decimal) → str', group: 'gst.py' },
+        { kind: 'fn', text: 'next_job_number / next_enquiry_number / next_invoice_number(…) → str', group: 'numbering.py' },
+        { kind: 'fn', text: 'next_sequence_value(db, scope, *, per_year=True) → (int, int)', group: 'numbering.py' },
+        { kind: 'fn', text: 'compute_enquiry_perf / compute_task_perf / compute_outstanding(…)', group: 'analytics.py' },
+        { kind: 'fn', text: 'conversion_trend / task_trend / revenue_trend(…, months=6) → list[Bucket]', group: 'analytics.py' },
+        { kind: 'fn', text: 'check_job_sla_alerts(db) / check_overdue_invoices(db) → int', group: 'alerts.py' },
+        { kind: 'fn', text: 'log_activity(db, action, detail, actor_id, actor_name)', group: 'activity.py' },
+        { kind: 'fn', text: 'notify(db, user_id, content, trigger_event, *, channel="IN_APP")', group: 'notifications.py' },
+        { kind: 'fn', text: 'save(file: UploadFile) → (url, size)', group: 'storage.py' }
+      ] },
+    { code: 'ORM', label: 'Models', group: 'cycle', col: 5, row: 3.3, size: 'lg', count: 15,
+      desc: 'SQLAlchemy 2.0 async ORM models, one file per domain cluster, mapping to 30 tables.',
+      detail: [['Files','15'],['Tables','30'],['Base mixins','UUIDPKMixin · TimestampMixin'],['eager_defaults','True — avoids an async lazy-refresh crash'],['Cascade','all, delete-orphan on child collections']],
+      tech: ['<code>eager_defaults=True</code> on the <code>Base</code> class exists because of one specific crash: reading <code>updated_at</code> right after a flush — which every mutating endpoint does to serialize its response — triggers an ORM lazy-refresh that isn’t awaitable in an async context (<code>MissingGreenlet</code>). Same root cause is why a freshly-created <code>Job</code>’s relationship collections are initialized as <code>[]</code> in the constructor rather than left unset.'],
+      struct: [
+        { kind: 'class', text: 'Job', note: 'job_number, client_id→FK, status, priority, sla_duration_hours, assigned_designer_id, vendor_id, last_alert_status', group: 'job.py — 6 classes' },
+        { kind: 'class', text: 'JobAssignment, TimeSegment, JobComment, JobRevision, JobAttachment', note: 'child rows, cascade delete-orphan', group: 'job.py — 6 classes' },
+        { kind: 'class', text: 'Enquiry', note: 'source, client_type, status, assigned_to, converted_at/by', group: 'enquiry.py — 4 classes' },
+        { kind: 'class', text: 'EnquiryNote, EnquiryAttachment, EnquiryFollowUp', group: 'enquiry.py — 4 classes' },
+        { kind: 'class', text: 'BillingDocument', note: 'doc_type, taxable/cgst/sgst/igst/total, status, last_reminder_sent_at', group: 'billing.py — 3 classes' },
+        { kind: 'class', text: 'DocumentLineItem, DocPayment', group: 'billing.py — 3 classes' },
+        { kind: 'class', text: 'User', note: 'email, role, hashed_password, is_active, avatar_url', group: 'user.py' },
+        { kind: 'class', text: 'Client', note: 'parent_id (self-FK, hierarchy), gst_number', group: 'client.py' },
+        { kind: 'class', text: 'Vendor, Product, PricingRule', group: 'vendor.py, catalog.py' },
+        { kind: 'class', text: 'Invoice, Quotation, QuotationItem', note: 'legacy billing, kept alongside BillingDocument', group: 'legacy_billing.py' },
+        { kind: 'class', text: 'PurchaseBill, VendorPayment', group: 'vendor_billing.py' },
+        { kind: 'class', text: 'CreditDebitNote, Retainer, LedgerEntry', group: 'finance.py' },
+        { kind: 'class', text: 'Challan · SystemNotification · ActivityLogEntry · SequenceCounter', group: 'one class each' }
+      ] },
+    { code: 'PG', label: 'PostgreSQL', group: 'cycle', col: 6, row: 5, size: 'xxl', count: 30,
+      desc: 'The system of record. 30 tables, from users and jobs down to individual line items and ledger entries.',
+      detail: [['Engine','PostgreSQL 16'],['Driver','asyncpg via SQLAlchemy 2.0 async engine'],['Pooling','pool_pre_ping normally · NullPool for tests'],['Schema owner','Alembic — no manual DDL']],
+      tech: ['<code>NullPool</code> is a test-only concession, never used in dev or prod: pytest on Windows churns through event loops fast enough that pooled asyncpg connections end up attached to an already-closed loop between tests. Setting <code>SQLALCHEMY_NULL_POOL=1</code> for test runs disables pooling entirely rather than fighting that.'],
+      struct: [
+        { kind: 'table', text: 'jobs', note: 'FK → clients, users ×2, vendors, enquiries', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'job_assignments', note: 'FK → jobs, users ×2', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'time_segments', note: 'FK → jobs, users', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'job_comments', note: 'FK → jobs', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'job_revisions', note: 'FK → jobs', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'job_attachments', note: 'FK → jobs', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'enquiries', note: 'FK → users ×2 (assigned_to, converted_by)', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'enquiry_notes', note: 'FK → enquiries', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'enquiry_attachments', note: 'FK → enquiries', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'enquiry_follow_ups', note: 'FK → enquiries', group: 'operations (11 tables)' },
+        { kind: 'table', text: 'billing_documents', note: 'FK → clients', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'document_line_items', note: 'FK → billing_documents, products', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'doc_payments', note: 'FK → billing_documents, clients', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'invoices', note: 'FK → jobs (nullable), clients — legacy, still live', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'quotations', note: 'FK → enquiries (nullable), clients — legacy', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'quotation_items', note: 'FK → quotations', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'purchase_bills', note: 'FK → vendors, jobs (nullable)', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'vendor_payments', note: 'FK → vendors, purchase_bills (nullable)', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'credit_debit_notes', note: 'FK → invoices (nullable), clients', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'retainers', note: 'FK → clients', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'ledger_entries', note: 'FK → invoices (nullable), clients', group: 'billing (10 tables)' },
+        { kind: 'table', text: 'users', group: 'master data (5 tables)' },
+        { kind: 'table', text: 'clients', note: 'self-FK: parent_id (hierarchy)', group: 'master data (5 tables)' },
+        { kind: 'table', text: 'vendors', group: 'master data (5 tables)' },
+        { kind: 'table', text: 'products', group: 'master data (5 tables)' },
+        { kind: 'table', text: 'pricing_rules', note: 'FK → clients', group: 'master data (5 tables)' },
+        { kind: 'table', text: 'challans', note: 'FK → clients, vendors (nullable)', group: 'infra (4 tables)' },
+        { kind: 'table', text: 'notifications', note: 'FK → users, jobs (nullable)', group: 'infra (4 tables)' },
+        { kind: 'table', text: 'activity_log', note: 'FK → users (nullable)', group: 'infra (4 tables)' },
+        { kind: 'table', text: 'sequence_counters', note: 'no FKs — scope is a plain string key', group: 'infra (4 tables)' }
+      ],
+      rel: [
+        ['jobs','clients'], ['jobs','users'], ['jobs','vendors'], ['jobs','enquiries'],
+        ['job_assignments','jobs'], ['job_assignments','users'],
+        ['time_segments','jobs'], ['time_segments','users'],
+        ['job_comments','jobs'], ['job_revisions','jobs'], ['job_attachments','jobs'],
+        ['enquiries','users'],
+        ['enquiry_notes','enquiries'], ['enquiry_attachments','enquiries'], ['enquiry_follow_ups','enquiries'],
+        ['billing_documents','clients'],
+        ['document_line_items','billing_documents'], ['document_line_items','products'],
+        ['doc_payments','billing_documents'], ['doc_payments','clients'],
+        ['invoices','jobs'], ['invoices','clients'],
+        ['quotations','enquiries'], ['quotations','clients'], ['quotation_items','quotations'],
+        ['purchase_bills','vendors'], ['purchase_bills','jobs'],
+        ['vendor_payments','vendors'], ['vendor_payments','purchase_bills'],
+        ['credit_debit_notes','invoices'], ['credit_debit_notes','clients'],
+        ['retainers','clients'],
+        ['ledger_entries','invoices'], ['ledger_entries','clients'],
+        ['pricing_rules','clients'],
+        ['challans','clients'], ['challans','vendors'],
+        ['notifications','users'], ['notifications','jobs'],
+        ['activity_log','users']
+      ] },
+
+    { code: 'AUTH', label: 'JWT + RBAC', group: 'support', col: 2, row: -2, size: 'sm', count: 5,
+      desc: 'Access + refresh JWTs, five fixed roles, one require_roles dependency gating every sensitive route.',
+      detail: [['Library','PyJWT + passlib[bcrypt]'],['Roles','ADMIN · DESIGN_HEAD · SENIOR_DESIGNER · JUNIOR_DESIGNER · ACCOUNTANT'],['Token TTL','30 min access / 7 day refresh'],['Dependency','require_roles(*roles) — a factory, not a decorator']],
+      tech: ['<code>require_roles(UserRole.ADMIN, UserRole.ACCOUNTANT)</code> returns a dependency closed over that exact role set, evaluated before the handler runs. The original frontend had almost no authorization at all — any logged-in mock user could reach any view — so this is the one area deliberately built <b>past</b> what the frontend did, on the user’s explicit call, rather than ported as-is.'],
+      struct: [
+        { kind: 'fn', text: 'hash_password(password) → str', group: 'security.py' },
+        { kind: 'fn', text: 'verify_password(plain, hashed) → bool', group: 'security.py' },
+        { kind: 'fn', text: 'create_access_token(user_id) / create_refresh_token(user_id) → str', group: 'security.py' },
+        { kind: 'fn', text: 'decode_token(token, expected_type) → uuid.UUID', group: 'security.py' },
+        { kind: 'fn', text: 'require_roles(*roles: UserRole) → Depends(...)', group: 'permissions.py' }
+      ] },
+    { code: 'SEC', label: 'Hardening', group: 'support', col: 3.5, row: -2, size: 'sm', count: 5,
+      desc: 'Rate limiting, CORS allowlist, security headers, a startup check that refuses to boot on a placeholder JWT secret, password strength rules.',
+      detail: [['Rate limiting','slowapi, per-route'],['Startup guard','refuses to boot on a placeholder JWT secret in prod'],['Docs exposure','docs_url/redoc_url/openapi_url = None in prod'],['Passwords','min_length=8 enforced in the schema']],
+      tech: ['The JWT-secret check runs at import time in <code>main.py</code>, before the app object is even constructed — a misconfigured production deploy fails loudly on startup instead of silently running with a guessable secret. The seed script has the same posture: it raises rather than running if <code>ENVIRONMENT=production</code>, since it creates an ADMIN account with the well-known password <code>password123</code>.'],
+      struct: [
+        { kind: 'check', text: 'JWT_SECRET_KEY == placeholder and is_production → RuntimeError at import time' },
+        { kind: 'check', text: 'seed() raises if is_production — creates ADMIN with password123' },
+        { kind: 'check', text: 'UserCreate.password: Field(min_length=8)' },
+        { kind: 'mw', text: 'CORSMiddleware — allow_origins = BACKEND_CORS_ORIGINS' },
+        { kind: 'mw', text: 'RequestIdMiddleware — attaches a request_id to every log line' },
+        { kind: 'conf', text: 'docs_url/redoc_url/openapi_url = None when is_production' }
+      ] },
+    { code: 'MIG', label: 'Migrations', group: 'support', col: 5, row: -2, size: 'sm', count: 2,
+      desc: 'Two Alembic revisions: the initial schema, then the SLA-alert and invoice-reminder tracking columns added this session.',
+      detail: [['e69fa5c36975','initial schema — 30 tables'],['13ab387c8513','+ jobs.last_alert_status, + billing_documents.last_reminder_sent_at'],['Method','autogenerate, hand-checked before applying']],
+      tech: ['Both revisions were generated with <code>alembic revision --autogenerate</code> against the live dev container — bind-mounted, so model edits are visible inside it immediately — and read before applying. Autogenerate is reliable at diffing columns; it has no idea whether the diff is actually what you meant.'],
+      struct: [
+        { kind: 'rev', text: 'e69fa5c36975 — "initial schema"', note: 'creates all 30 tables' },
+        { kind: 'rev', text: '13ab387c8513 — "add sla alert and invoice reminder tracking columns"', note: 'op.add_column ×2, down_revision = e69fa5c36975' }
+      ] },
+    { code: 'TEST', label: 'Pytest Suite', group: 'support', col: 0.5, row: -2, size: 'sm', count: 40,
+      desc: 'Real Postgres for integration tests, pure functions with no DB for the SLA/GST/time-tracking math that had to match the frontend exactly.',
+      detail: [['Files','8'],['Tests','40, all passing'],['Config','asyncio_default_fixture_loop_scope = session'],['Safety guard','conftest refuses to run unless "test" is in the DB name']],
+      tech: ['The safety guard exists because of an actual incident during the build: a test invocation ran against the real dev database — <code>DATABASE_URL</code> not overridden for that one run — and the session-teardown <code>Base.metadata.drop_all</code> wiped it. The <code>conftest.py</code> fixture now raises immediately if the configured database name doesn’t contain <code>test</code>, before it gets the chance to drop anything.'],
+      struct: [
+        { kind: 'file', text: 'test_auth.py', note: 'login, refresh, role-gated 403s' },
+        { kind: 'file', text: 'test_jobs_api.py', note: 'full lifecycle + SLA engine, revision approval roles' },
+        { kind: 'file', text: 'test_enquiry_conversion.py', note: 'convert-to-tasks creates client + jobs' },
+        { kind: 'file', text: 'test_sla.py', note: 'pure — get_job_time_stats thresholds, no DB' },
+        { kind: 'file', text: 'test_gst.py', note: 'pure — CGST+SGST vs IGST split, no DB' },
+        { kind: 'file', text: 'test_time_tracking.py', note: 'pure — plan_transition() state machine, no DB' },
+        { kind: 'file', text: 'test_numbering.py', note: 'sequence counter concurrency/uniqueness' },
+        { kind: 'file', text: 'test_email_ingest.py', note: 'parse_inbound_email — sender, subject, multipart body' }
+      ] },
+
+    { code: 'SCAN', label: 'Alert Loop', group: 'engine', col: 8, row: 2, size: 'md', count: 1,
+      desc: 'One asyncio task, started in the app lifespan, ticking every 900 seconds — runs the three checks below in a single DB session.',
+      detail: [['Interval','900s'],['Started','asyncio.create_task() in the app lifespan'],['Session','fresh AsyncSessionLocal() per tick'],['Fault isolation','one bad iteration is caught, logged, and skipped']],
+      tech: ['One long-lived task, not a cron entry or external scheduler — started right after the DB connectivity check in the lifespan, cancelled cleanly on shutdown. Each tick opens its own session and runs all three checks before committing once, so a failure partway through doesn’t leave a half-committed scan; the whole tick either commits or the exception is caught and logged for the next interval.'],
+      struct: [
+        { kind: 'fn', text: 'async def _alert_scan_loop() → None', note: 'app/main.py — while True: sleep(900) → 3 checks → commit' },
+        { kind: 'calls', text: 'check_job_sla_alerts(db)' },
+        { kind: 'calls', text: 'check_overdue_invoices(db)' },
+        { kind: 'calls', text: 'check_inbound_enquiries(db)' }
+      ] },
+    { code: 'SLA', label: 'SLA Check', group: 'engine', col: 9, row: 0, size: 'sm', count: 1,
+      desc: 'Flags jobs crossing into AT_RISK / CRITICAL / OVERDUE, notifies the designer, escalates to Design Head on the worst two. Deduped with an atomic compare-and-set, safe across multiple workers.',
+      detail: [['Trigger','SLA status change'],['Escalates on','CRITICAL, OVERDUE'],['Escalation target','Design Head, falls back to Admin'],['Dedup','UPDATE ... WHERE last_alert_status IS DISTINCT FROM :new']],
+      tech: ['The dedup is the interesting part: rather than an app-level lock, it’s a single atomic <code>UPDATE</code> guarded by <code>IS DISTINCT FROM</code>. If two gunicorn workers scan the same job at the same instant, only the one whose <code>UPDATE</code> actually changes a row proceeds to notify — the other’s <code>rowcount</code> comes back 0 and it silently skips. No coordination between workers required.'],
+      struct: [
+        { kind: 'fn', text: 'async def check_job_sla_alerts(db: AsyncSession) → int', note: 'app/services/alerts.py' },
+        { kind: 'sql', text: 'UPDATE jobs SET last_alert_status=:new WHERE id=:id AND last_alert_status IS DISTINCT FROM :new' },
+        { kind: 'col', text: 'jobs.last_alert_status — VARCHAR(20), nullable' }
+      ] },
+    { code: 'INV', label: 'Invoice Check', group: 'engine', col: 10.5, row: 1.5, size: 'sm', count: 1,
+      desc: 'Flags unpaid or partially-paid invoices past due date, notifies every Accountant in-app, and attempts an email + WhatsApp reminder to the client.',
+      detail: [['Doc types','TAX_INVOICE, PROFORMA'],['Statuses','UNPAID, PARTIALLY_PAID'],['Cooldown','24h between attempts'],['Dedup field','last_reminder_sent_at — set on attempt, not delivery']],
+      tech: ['The cooldown timestamp is set the moment the scan decides to act, <b>not</b> when a send actually succeeds. An earlier version gated it on delivery — which meant an unconfigured SMTP server caused every Accountant to get a fresh in-app notification on every single scan interval, forever, since "success" never happened to set the flag. Fixed to mark the attempt, not the outcome — caught and fixed the same day it was built.'],
+      struct: [
+        { kind: 'fn', text: 'async def check_overdue_invoices(db: AsyncSession) → int', note: 'app/services/alerts.py' },
+        { kind: 'fn', text: 'async def _send_client_reminder(db, doc, outstanding) → None' },
+        { kind: 'col', text: 'billing_documents.last_reminder_sent_at — TIMESTAMPTZ, nullable' }
+      ] },
+    { code: 'MAIL', label: 'Inbox Poll', group: 'engine', col: 9, row: 3.5, size: 'sm', count: 1,
+      desc: 'Polls a configured IMAP inbox for unread mail and creates an enquiry per message. Blocking IMAP calls run off the event loop via asyncio.to_thread.',
+      detail: [['Protocol','IMAP, SEARCH UNSEEN'],['Threading','imaplib is blocking — wrapped in asyncio.to_thread'],['Parsing','parse_inbound_email() — pure function'],['Status','idle — no inbox configured']],
+      tech: ['Splitting raw-bytes-to-Enquiry-fields parsing out from the IMAP connection itself was deliberate: the connection can’t be unit-tested without a live mailbox, but the parsing — decoding a From header, walking a multipart message for the text/plain part, handling a missing subject — can be, and is (4 tests, built with Python’s own <code>email.message.EmailMessage</code> rather than mocked fixtures).'],
+      struct: [
+        { kind: 'fn', text: 'async def check_inbound_enquiries(db) → int', note: 'app/services/email_ingest.py' },
+        { kind: 'fn', text: 'def _fetch_unseen() → list[bytes]', note: 'blocking IMAP — always via asyncio.to_thread' },
+        { kind: 'fn', text: 'def parse_inbound_email(raw: bytes) → dict', note: 'pure — unit-tested standalone' },
+        { kind: 'fn', text: 'def _extract_body(msg) / _decode(value) → str' }
+      ] },
+
+    { code: 'SMTP', label: 'Email Send', group: 'dark', col: 10.5, row: 4, size: 'sm', dashed: true,
+      desc: 'aiosmtplib wired in for invoice reminders and overdue alerts. No-ops with a log warning until SMTP_HOST/USER/PASSWORD are set.',
+      detail: [['Library','aiosmtplib'],['TLS','STARTTLS via smtp_use_tls'],['Used by','invoice reminders'],['Failure mode','logs + returns False, never raises']],
+      tech: ['<code>send_email()</code> never lets a bad or missing SMTP config take down its caller — an unconfigured server logs a warning and returns <code>False</code>, and every call site (the reminder scan, the manual <code>send-reminder</code> endpoint) treats that as normal expected input, not an exception to catch.'],
+      struct: [{ kind: 'fn', text: 'async def send_email(to: str, subject: str, body: str) → bool', note: 'app/services/email.py' }] },
+    { code: 'WA', label: 'WhatsApp Send', group: 'dark', col: 12, row: 2.5, size: 'sm', dashed: true,
+      desc: 'Meta WhatsApp Business Cloud API. Needs a verified Meta Business account and an approved message template before it can send — that approval sits outside this codebase entirely.',
+      detail: [['Endpoint','graph.facebook.com/{version}/{phone_number_id}/messages'],['Message type','template, not free-form text'],['Number format','E.164 digits — normalize_number() strips +/spaces'],['Blocker','template approval, in Meta Business Manager']],
+      tech: ['Meta only allows free-form replies inside a 24-hour window opened by the customer messaging first — anything sent proactively, which is exactly what a payment reminder is, has to use a pre-approved message template. That approval is a business process in Meta Business Manager, entirely outside this codebase, which is why this block is the one most likely to stay dashed the longest.'],
+      struct: [
+        { kind: 'fn', text: 'async def send_whatsapp_template(to_phone, template_name, body_params) → bool', note: 'app/services/whatsapp.py' },
+        { kind: 'fn', text: 'def normalize_number(phone: str) → str', note: 'strips everything but digits' }
+      ] },
+    { code: 'AI', label: 'Draft Reply', group: 'dark', col: 11.5, row: 5.5, size: 'sm', dashed: true,
+      desc: 'Claude drafts a suggested reply to a new enquiry. Deliberately draft-only — nothing here ever sends anything; a human reviews and sends it manually.',
+      detail: [['Client','AsyncAnthropic'],['Model','claude-sonnet-5'],['Output cap','max_tokens=300, ~120 words requested'],['Constraint','system prompt forbids inventing prices/timelines'],['Sends anything?','no — draft only']],
+      tech: ['The system prompt is short and deliberately restrictive: acknowledge the enquiry, ask at most one or two clarifying questions if the requirement is vague, note that a team member will follow up with a quotation — and explicitly forbidden from inventing prices or commitments. There is no send path anywhere near this function; <code>draft_enquiry_reply()</code> returns a string or <code>None</code>, full stop.'],
+      struct: [{ kind: 'fn', text: 'async def draft_enquiry_reply(enquiry: Enquiry) → str | None', note: 'app/services/ai_reply.py' }] },
+
+    { code: 'DKR', label: 'Deployment', group: 'out', col: -2, row: 8, size: 'sm', count: 2,
+      desc: 'Docker Compose for dev (bind-mounted, hot reload) and a prod overlay (gunicorn, 4 uvicorn workers, no bind mounts).',
+      detail: [['Dev','bind-mounted, uvicorn --reload'],['Prod overlay','gunicorn + 4 uvicorn workers'],['Build','multi-stage Dockerfile']],
+      tech: ['<code>docker-compose.prod.yml</code> is an overlay, not a duplicate config — <code>docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d</code> layers it on top, swapping the reload dev command for gunicorn and dropping the source bind-mount so the container runs the image as built, not live-edited code underneath it.'],
+      struct: [
+        { kind: 'stage', text: 'FROM python:3.12-slim AS builder', note: 'installs deps into a venv' },
+        { kind: 'stage', text: 'FROM python:3.12-slim AS runtime', note: 'copies venv + app, non-root appuser' },
+        { kind: 'svc', text: 'db — postgres:16-alpine' },
+        { kind: 'svc', text: 'api — alembic upgrade head, then uvicorn/gunicorn' }
+      ] },
+    { code: 'GH', label: 'GitHub', group: 'out', col: -0.5, row: 9, size: 'md', count: 3,
+      desc: 'designops-backend, pushed. Three commits: the initial build, the alerts/reports/reminders pass, and email/WhatsApp/AI-reply.',
+      detail: [['83a83fd','initial backend — 98 files'],['44c1dcd','SLA alerts, invoice reminders, financial reports'],['c2ac574','email ingest, WhatsApp, AI draft-reply'],['Branch','main']],
+      tech: ['Pushed through the Git Credential Manager already configured on the host, not a stored token — no PAT was ever written into this repo’s config or a shell command to get it there.'] },
+    { code: 'DOC', label: 'Swagger UI', group: 'out', col: 1, row: 8, size: 'sm', count: 0,
+      desc: 'Auto-generated OpenAPI docs at /docs — served in development, switched off entirely when ENVIRONMENT=production.',
+      detail: [['Generator','FastAPI, from the Pydantic schemas'],['Path','/docs, /redoc'],['In production','docs_url = None']],
+      tech: ['Same source of truth as validation: the request/response schemas that Pydantic uses to check every call are exactly what generates the docs, so the two can’t drift apart. They’re simply not exposed once <code>ENVIRONMENT=production</code>, since interactive docs map the entire API surface for anyone who finds the URL.'] }
+  ];
+
+  var CYCLE_PATH = ['UI', 'CTX', 'API', 'RT', 'SVC', 'ORM', 'PG'];
+
+  var CONNECTIONS = [
+    ['UI', 'CTX', true], ['CTX', 'API', true], ['API', 'RT', true],
+    ['RT', 'SVC', true], ['SVC', 'ORM', true], ['ORM', 'PG', true],
+    ['RT', 'AUTH', false], ['AUTH', 'SEC', false], ['SEC', 'MIG', false], ['AUTH', 'TEST', false],
+    ['PG', 'SCAN', false], ['SCAN', 'SLA', false], ['SCAN', 'INV', false], ['SCAN', 'MAIL', false],
+    ['INV', 'SMTP', false], ['INV', 'WA', false], ['MAIL', 'AI', false],
+    ['UI', 'DKR', false], ['DKR', 'GH', false], ['DKR', 'DOC', false]
+  ];
+
+  var SIZE_H = { sm: 32, md: 54, lg: 76, xl: 96, xxl: 100 };
+
+  var PANEL_WHAT = {
+    eyebrow: 'DesignOps',
+    h1: 'A Design Agency’s Paperwork, Rebuilt as Software',
+    sub: 'How an enquiry becomes a job, a job becomes an invoice, and a database learns to notice when either one is late.',
+    sections: [
+      { title: 'What this is', body: [
+        'This repository is a FastAPI + PostgreSQL backend wired to an existing Next.js frontend for a design agency’s day-to-day operations — enquiries, job cards, GST-compliant billing, and SLA tracking. The frontend used to fake all of this with <code>localStorage</code> and a hardcoded user; every one of its ~45 mutating functions now makes a real request against a real database.',
+        '<span class="hl">87 endpoints</span> across 17 routers cover <span class="hl">30 tables</span>. A background loop, independent of any request, scans for SLA breaches and overdue invoices every fifteen minutes.'
+      ] },
+      { title: 'The diagram is a cycle', body: [
+        'Because the system genuinely is one: a click in the UI becomes a fetch, becomes a route, becomes a query, becomes a row — and the response climbs back up the same seven blocks. Everything above the cycle <b>supports</b> it (auth, migrations, tests); everything to the right runs on its own clock, independent of any request — the background scanner, and three outbound integrations that are wired in but not yet switched on.'
+      ] },
+      { title: 'Nearly every hard problem was a translation problem', body: [
+        'Not a business-logic one. Python’s <code>Decimal</code> silently serializing as a JSON string. snake_case meeting a frontend that only speaks camelCase. An ORM relationship that looks synchronous until the moment you touch it and it isn’t. The SLA thresholds and GST split were ported <span class="hl">line-for-line</span> from the frontend’s own TypeScript — getting the two sides of the wire to agree on what a number even <i>is</i> took longer than either.'
+      ] },
+      { title: 'How to read it', body: [
+        'Hover any block for what it is. Click one to pin its real numbers in this panel. <b>Resume the flow</b> animates one request travelling the full cycle; <b>trace one step</b> walks it hop by hop. Dashed blocks are built and wired in but have no credentials behind them — see <span class="hl">ENGINES</span> in the header.'
+      ] }
+    ]
+  };
+
+  var PANEL_HOW = {
+    eyebrow: 'Implementation',
+    h1: 'Stack, Decisions, What’s Actually Running',
+    sub: 'The parts of the build that would otherwise only live in commit messages.',
+    sections: [
+      { title: 'Stack', body: [
+        'Python 3.12 / FastAPI / SQLAlchemy 2.0 (async, asyncpg) / PostgreSQL 16 on the backend. Next.js 16, React 19, and TypeScript on the frontend. Docker Compose for both — dev with bind mounts and <code>--reload</code>, prod as an overlay running gunicorn with 4 uvicorn workers and no bind mounts.'
+      ] },
+      { title: 'Auth & money', body: [
+        'JWT access + refresh tokens; five fixed roles enforced by one <code>require_roles</code> dependency at the route level, not scattered checks. Money lives as <code>Decimal</code> in the ORM and <code>float</code> at the API boundary — Pydantic v2 serializes a bare Decimal as a JSON string, so every money-math call site runs through a single coercion helper rather than each guessing independently.'
+      ] },
+      { title: 'The background loop', body: [
+        'One asyncio task, started in the app’s lifespan, wakes every 900 seconds and runs three checks in a single DB session: SLA status on active jobs, due dates on unpaid invoices, unread mail in a configured inbox. SLA alerts dedupe with an <span class="hl">atomic compare-and-set</span> on the job row — not an app-level lock — so it stays correct under multiple gunicorn workers without any of them coordinating with each other.'
+      ] },
+      { title: 'Tests', body: [
+        '40 pytest tests across 8 files. Integration tests hit a real, disposable Postgres database; the SLA, GST, and time-tracking math run as pure functions with no database at all, since those specifically needed to be checked against the frontend’s original TypeScript output — not just against themselves.'
+      ] },
+      { title: 'What’s not switched on', body: [
+        'Three outbound integrations are fully wired: email via SMTP, WhatsApp via Meta’s Cloud API, drafted enquiry replies via Claude. All three no-op safely and log a warning until real credentials land in <code>.env</code> — none do yet, in this environment. WhatsApp additionally needs a Meta-approved message template before it can send anything at all, which is a business process, not a code change.'
+      ] }
+    ]
+  };
+
+  /* ================= END DATA ================= */
+
+  /* ================= GEOMETRY ================= */
+
+  var TILE_S = 66;   // half-width of top diamond
+  var TILE_T = 33;   // half-height of top diamond
+  var ORIGIN_X = 760;
+  var ORIGIN_Y = 260;
+
+  function ground(col, row) {
+    return { x: ORIGIN_X + (col - row) * TILE_S, y: ORIGIN_Y + (col + row) * TILE_T };
+  }
+
+  function apex(block) {
+    var g = ground(block.col, block.row);
+    var h = SIZE_H[block.size];
+    return { x: g.x, y: g.y - h - TILE_T };
+  }
+
+  function faceHeightFor(block) { return SIZE_H[block.size]; }
+
+  var byCode = {};
+  BLOCKS.forEach(function (b) { byCode[b.code] = b; });
+
+  /* ================= RENDER: SCENE ================= */
+
+  var svg = document.getElementById('scene');
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function el(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function buildDefs() {
+    var defs = el('defs', {});
+    var faces = [
+      ['hatchTop', 'var(--face-top)', 'var(--face-top-hi)'],
+      ['hatchLeft', 'var(--face-left)', 'var(--face-left-hi)'],
+      ['hatchRight', 'var(--face-right)', 'var(--face-right-hi)']
+    ];
+    faces.forEach(function (f) {
+      var p = el('pattern', { id: f[0], width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+      p.appendChild(el('rect', { width: 7, height: 7, fill: f[1] }));
+      var l = el('line', { x1: 0, y1: 0, x2: 0, y2: 7, stroke: f[2], 'stroke-width': 1, opacity: 0.4 });
+      p.appendChild(l);
+      defs.appendChild(p);
+    });
+    var glow = el('filter', { id: 'softGlow', x: '-60%', y: '-60%', width: '220%', height: '220%' });
+    glow.appendChild(el('feGaussianBlur', { stdDeviation: 3, result: 'blur' }));
+    var merge = el('feMerge', {});
+    merge.appendChild(el('feMergeNode', { in: 'blur' }));
+    merge.appendChild(el('feMergeNode', { in: 'SourceGraphic' }));
+    glow.appendChild(merge);
+    defs.appendChild(glow);
+    svg.appendChild(defs);
+  }
+
+  function drawFloor() {
+    var g = el('g', { id: 'floorGroup', opacity: 0.5 });
+    for (var col = -3; col <= 13; col++) {
+      for (var row = -3; row <= 10; row++) {
+        var c = ground(col, row);
+        var pts = [
+          [c.x, c.y - TILE_T], [c.x + TILE_S, c.y], [c.x, c.y + TILE_T], [c.x - TILE_S, c.y]
+        ].map(function (p) { return p[0] + ',' + p[1]; }).join(' ');
+        g.appendChild(el('polygon', { points: pts, fill: 'none', stroke: 'var(--ink-faint)', 'stroke-width': 0.5, opacity: 0.35 }));
+      }
+    }
+    svg.appendChild(g);
+  }
+
+  function connPoint(code) {
+    var b = byCode[code];
+    var a = apex(b);
+    return { x: a.x, y: a.y };
+  }
+
+  function drawConnections() {
+    var g = el('g', { id: 'connections' });
+    CONNECTIONS.forEach(function (c) {
+      var a = connPoint(c[0]), z = connPoint(c[1]);
+      var midY = (a.y + z.y) / 2;
+      var d = 'M ' + a.x + ' ' + a.y + ' C ' + a.x + ' ' + midY + ', ' + z.x + ' ' + midY + ', ' + z.x + ' ' + z.y;
+      var path = el('path', { d: d, class: 'conn-line' + (c[2] ? ' cycle' : ''), 'data-from': c[0], 'data-to': c[1] });
+      g.appendChild(path);
+      [a, z].forEach(function (p) {
+        g.appendChild(el('circle', { cx: p.x, cy: p.y, r: 2.4, class: 'conn-node' }));
+      });
+    });
+    svg.appendChild(g);
+  }
+
+  function cubePolys(block) {
+    var g0 = ground(block.col, block.row);
+    var h = faceHeightFor(block);
+    var cx = g0.x, cy = g0.y - h;
+    var N = { x: cx, y: cy - TILE_T };
+    var E = { x: cx + TILE_S, y: cy };
+    var S = { x: cx, y: cy + TILE_T };
+    var W = { x: cx - TILE_S, y: cy };
+    var Sd = { x: S.x, y: S.y + h };
+    var Wd = { x: W.x, y: W.y + h };
+    var Ed = { x: E.x, y: E.y + h };
+    function pts(arr) { return arr.map(function (p) { return p.x + ',' + p.y; }).join(' '); }
+    return {
+      top: pts([N, E, S, W]),
+      left: pts([W, S, Sd, Wd]),
+      right: pts([S, E, Ed, Sd]),
+      center: { x: cx, y: cy },
+      apexTop: N
+    };
+  }
+
+  /* Generalized isometric cube math (explicit origin/scale), used by the
+     detail sub-scene so it renders real cubes instead of flat cards -
+     kept separate from ground()/cubePolys() above so the main scene's
+     hand-tuned layout is untouched. */
+  function cubePolysAt(col, row, h, ox, oy, s, t) {
+    var gx = ox + (col - row) * s, gy = oy + (col + row) * t;
+    var cx = gx, cy = gy - h;
+    var N = { x: cx, y: cy - t };
+    var E = { x: cx + s, y: cy };
+    var S = { x: cx, y: cy + t };
+    var W = { x: cx - s, y: cy };
+    var Sd = { x: S.x, y: S.y + h };
+    var Wd = { x: W.x, y: W.y + h };
+    var Ed = { x: E.x, y: E.y + h };
+    function pts(arr) { return arr.map(function (p) { return p.x + ',' + p.y; }).join(' '); }
+    return { top: pts([N, E, S, W]), left: pts([W, S, Sd, Wd]), right: pts([S, E, Ed, Sd]), center: { x: cx, y: cy }, apex: N };
+  }
+
+  function drawBlocks() {
+    var sorted = BLOCKS.slice().sort(function (a, b) { return (a.col + a.row) - (b.col + b.row); });
+    var g = el('g', { id: 'blocks' });
+    sorted.forEach(function (block) {
+      var polys = cubePolys(block);
+      var group = el('g', {
+        class: 'iso-block' + (block.dashed ? ' dashed' : ''),
+        'data-code': block.code, tabindex: '0', role: 'button',
+        'aria-label': block.label
+      });
+      group.appendChild(el('polygon', { points: polys.left, fill: 'url(#hatchLeft)', class: 'face' }));
+      group.appendChild(el('polygon', { points: polys.right, fill: 'url(#hatchRight)', class: 'face' }));
+      group.appendChild(el('polygon', { points: polys.top, fill: 'url(#hatchTop)', class: 'face' }));
+
+      var label = el('text', {
+        x: polys.center.x, y: polys.center.y - 3, 'text-anchor': 'middle',
+        class: 'iso-label' + (block.dashed ? ' idle' : '')
+      });
+      label.textContent = block.code;
+      group.appendChild(label);
+
+      if (block.size !== 'sm') {
+        var sub = el('text', {
+          x: polys.center.x, y: polys.center.y + 10, 'text-anchor': 'middle', class: 'iso-sublabel'
+        });
+        sub.textContent = block.label.length > 16 ? block.label.slice(0, 14) + '…' : block.label;
+        group.appendChild(sub);
+      }
+
+      g.appendChild(group);
+    });
+    svg.appendChild(g);
+  }
+
+  buildDefs();
+  drawFloor();
+  drawConnections();
+  drawBlocks();
+
+  var detailGroup = el('g', { id: 'detailGroup' });
+  detailGroup.style.display = 'none';
+  svg.appendChild(detailGroup);
+
+  function buildDetailTiles(block) {
+    while (detailGroup.firstChild) detailGroup.removeChild(detailGroup.firstChild);
+
+    var S2 = 46, T2 = 23, OX2 = 660, OY2 = 170, H2 = 24;
+    var ITEMS_PER_LINE = 6, LINE_STEP = 1.15;
+
+    function isoPos(c, r) { return { x: OX2 + (c - r) * S2, y: OY2 + (c + r) * T2 }; }
+    function isoApex(c, r) { var p = isoPos(c, r); return { x: p.x, y: p.y - H2 - T2 }; }
+
+    var title = el('text', { x: 60, y: 50, class: 'detail-scene-title' });
+    title.textContent = block.code + ' — ' + block.label;
+    detailGroup.appendChild(title);
+    var sub = el('text', { x: 60, y: 72, class: 'detail-scene-sub' });
+    sub.textContent = block.struct.length + ' items' + (block.rel ? ', ' + block.rel.length + ' relationships' : '') +
+      ' — hover to read, BACK TO SYSTEM (top-left) or Esc to return';
+    detailGroup.appendChild(sub);
+
+    /* ---- phase 1: layout - assign each item an isometric (col,row) ---- */
+    var hasGroups = block.struct.some(function (r) { return !!r.group; });
+    var placements = [];               // { isLabel, text, isoCol, isoRow } | { row, isoCol, isoRow }
+    var groupAnchors = {};             // group name -> { col, row, members:[{col,row}] }
+
+    if (hasGroups) {
+      var rowBase = 0, lastGroup = null, itemIdx = 0, maxWrapLine = 0;
+      block.struct.forEach(function (row, structIdx) {
+        if (row.group && row.group !== lastGroup) {
+          if (lastGroup !== null) rowBase += (maxWrapLine + 1) * LINE_STEP + 1.5;
+          lastGroup = row.group; itemIdx = 0; maxWrapLine = 0;
+          groupAnchors[row.group] = { col: -1.6, row: rowBase, members: [] };
+          placements.push({ isLabel: true, text: row.group, isoCol: -1.6, isoRow: rowBase });
+        }
+        var wrapLine = Math.floor(itemIdx / ITEMS_PER_LINE);
+        var wrapPos = itemIdx % ITEMS_PER_LINE;
+        maxWrapLine = Math.max(maxWrapLine, wrapLine);
+        var isoCol = wrapPos, isoRow = rowBase + wrapLine * LINE_STEP;
+        placements.push({ row: row, structIdx: structIdx, isoCol: isoCol, isoRow: isoRow });
+        if (row.group) groupAnchors[row.group].members.push({ col: isoCol, row: isoRow });
+        itemIdx++;
+      });
+    } else {
+      block.struct.forEach(function (row, i) {
+        placements.push({ row: row, structIdx: i, isoCol: i % ITEMS_PER_LINE, isoRow: Math.floor(i / ITEMS_PER_LINE) * LINE_STEP });
+      });
+    }
+
+    /* ---- phase 2: topology lines, drawn first so cubes sit on top ---- */
+    var linesG = el('g', { class: 'detail-lines' });
+    detailGroup.appendChild(linesG);
+
+    function curveApex(a, b, cls) {
+      var midY = (a.y + b.y) / 2;
+      var d = 'M ' + a.x + ' ' + a.y + ' C ' + a.x + ' ' + midY + ', ' + b.x + ' ' + midY + ', ' + b.x + ' ' + b.y;
+      linesG.appendChild(el('path', { d: d, class: cls }));
+      linesG.appendChild(el('circle', { cx: a.x, cy: a.y, r: 2.2, class: 'conn-node' }));
+      linesG.appendChild(el('circle', { cx: b.x, cy: b.y, r: 2.2, class: 'conn-node' }));
+    }
+
+    if (block.rel && block.rel.length) {
+      var posByText = {};
+      placements.forEach(function (p) { if (p.row) posByText[p.row.text] = isoApex(p.isoCol, p.isoRow); });
+      block.rel.forEach(function (pair) {
+        var a = posByText[pair[0]], b = posByText[pair[1]];
+        if (a && b) curveApex(a, b, 'detail-rel-line');
+      });
+    } else if (hasGroups) {
+      Object.keys(groupAnchors).forEach(function (gname) {
+        var a = groupAnchors[gname];
+        var hubPt = isoApex(a.col, a.row);
+        linesG.appendChild(el('circle', { cx: hubPt.x, cy: hubPt.y, r: 2.6, class: 'conn-node' }));
+        a.members.forEach(function (m) { curveApex(hubPt, isoApex(m.col, m.row), 'detail-hub-line'); });
+      });
+    }
+
+    /* ---- phase 3: cubes + labels, on top of the lines ---- */
+    placements.forEach(function (p) {
+      if (p.isLabel) {
+        var apex = isoApex(p.isoCol, p.isoRow);
+        var label = el('text', { x: apex.x, y: apex.y - 8, 'text-anchor': 'middle', class: 'detail-group-label' });
+        label.textContent = p.text;
+        detailGroup.appendChild(label);
+        return;
+      }
+      var row = p.row;
+      var polys = cubePolysAt(p.isoCol, p.isoRow, H2, OX2, OY2, S2, T2);
+      var g = el('g', { class: 'detail-cube', tabindex: '0', role: 'button', 'aria-label': row.text });
+      g.setAttribute('data-text', row.text);
+      g.setAttribute('data-idx', String(p.structIdx));
+      if (row.note) g.setAttribute('data-note', row.note);
+      g.appendChild(el('polygon', { points: polys.left, fill: 'url(#hatchLeft)', class: 'mini-face' }));
+      g.appendChild(el('polygon', { points: polys.right, fill: 'url(#hatchRight)', class: 'mini-face' }));
+      g.appendChild(el('polygon', { points: polys.top, fill: 'url(#hatchTop)', class: 'mini-face' }));
+      var kindTag = el('text', { x: polys.center.x, y: polys.center.y - 1, 'text-anchor': 'middle', class: 'detail-tile-kind' });
+      kindTag.textContent = row.kind.toUpperCase();
+      g.appendChild(kindTag);
+      detailGroup.appendChild(g);
+    });
+  }
+
+  function enterDetailScene(block) {
+    var blocksG = document.getElementById('blocks');
+    var connG = document.getElementById('connections');
+    var floorG = document.getElementById('floorGroup');
+    if (blocksG) blocksG.style.display = 'none';
+    if (connG) connG.style.display = 'none';
+    if (floorG) floorG.style.display = 'none';
+    if (typeof setFlowing === 'function' && typeof flowing !== 'undefined' && flowing) setFlowing(false);
+    buildDetailTiles(block);
+    detailGroup.style.display = '';
+    var backBtn = document.getElementById('canvasBackBtn');
+    if (backBtn) backBtn.hidden = false;
+    if (typeof sceneG !== 'undefined' && sceneG) { view = { x: 0, y: 0, scale: 1 }; applyView(); }
+  }
+
+  function exitDetailScene() {
+    var blocksG = document.getElementById('blocks');
+    var connG = document.getElementById('connections');
+    var floorG = document.getElementById('floorGroup');
+    if (blocksG) blocksG.style.display = '';
+    if (connG) connG.style.display = '';
+    if (floorG) floorG.style.display = '';
+    detailGroup.style.display = 'none';
+    var backBtn = document.getElementById('canvasBackBtn');
+    if (backBtn) backBtn.hidden = true;
+    if (typeof sceneG !== 'undefined' && sceneG) { view = { x: 0, y: 0, scale: 1 }; applyView(); }
+  }
+
+  document.getElementById('canvasBackBtn').addEventListener('click', function () { selectBlock(null); });
+
+  /* ================= LEGEND ================= */
+
+  var legendEl = document.getElementById('legend');
+  (function buildLegend() {
+    var title = document.createElement('div');
+    title.className = 'legend-title';
+    title.textContent = 'The System';
+    legendEl.appendChild(title);
+
+    GROUPS.forEach(function (grp) {
+      var gWrap = document.createElement('div');
+      gWrap.className = 'legend-group';
+      var gTitle = document.createElement('div');
+      gTitle.className = 'legend-group-title';
+      gTitle.textContent = grp.title;
+      gWrap.appendChild(gTitle);
+
+      BLOCKS.filter(function (b) { return b.group === grp.id; }).forEach(function (b) {
+        var item = document.createElement('div');
+        item.className = 'legend-item';
+        item.tabIndex = 0;
+        item.setAttribute('role', 'button');
+        item.setAttribute('data-code', b.code);
+
+        var code = document.createElement('div');
+        code.className = 'legend-code' + (b.dashed ? ' idle' : '');
+        code.textContent = b.code;
+
+        var label = document.createElement('div');
+        label.className = 'legend-label';
+        label.textContent = b.label;
+
+        var count = document.createElement('div');
+        count.className = 'legend-count';
+        count.textContent = (b.count !== undefined && b.count !== 0) ? b.count : (b.dashed ? '—' : '');
+
+        item.appendChild(code);
+        item.appendChild(label);
+        item.appendChild(count);
+        gWrap.appendChild(item);
+      });
+      legendEl.appendChild(gWrap);
+    });
+  })();
+
+  /* ================= STATS ================= */
+
+  var STATS = [
+    ['Repository', 'designops <span class="dim">· backend + frontend</span>'],
+    ['Routes', '87 <span class="dim">across 17 routers</span>'],
+    ['Tables', '30'],
+    ['Tests', '40 <span class="dim">passing</span>'],
+    ['Lines', '16,766 <span class="dim">5,894 + 10,872</span>'],
+    ['Engines', '3 built <span class="warn">· 0 switched on</span>']
+  ];
+  (function buildStats() {
+    var row = document.getElementById('statsRow');
+    STATS.forEach(function (s) {
+      var cell = document.createElement('div');
+      cell.className = 'stat';
+      var lab = document.createElement('div');
+      lab.className = 'stat-label';
+      lab.textContent = s[0];
+      var val = document.createElement('div');
+      val.className = 'stat-value';
+      val.innerHTML = s[1];
+      cell.appendChild(lab);
+      cell.appendChild(val);
+      row.appendChild(cell);
+    });
+  })();
+
+  /* ================= PANEL ================= */
+
+  var panelBody = document.getElementById('panelBody');
+  var tabWhat = document.getElementById('tabWhat');
+  var tabHow = document.getElementById('tabHow');
+  var currentTab = 'what';
+  var selectedCode = null;
+
+  function renderPanelContent(data) {
+    var html = '<div class="panel-eyebrow">' + data.eyebrow + '</div>';
+    html += '<h1 class="panel-h1">' + data.h1 + '</h1>';
+    html += '<p class="panel-sub">' + data.sub + '</p>';
+    data.sections.forEach(function (s) {
+      html += '<div class="panel-section-title">' + s.title + '</div>';
+      s.body.forEach(function (p) { html += '<p>' + p + '</p>'; });
+    });
+    panelBody.innerHTML = html;
+  }
+
+  function renderDetail(block) {
+    var html = '<button class="back-link" id="backLink">← back</button>';
+    html += '<div class="panel-eyebrow">' + block.group.toUpperCase() + '</div>';
+    html += '<h1 class="panel-h1">' + block.code + ' — ' + block.label + '</h1>';
+    html += '<p class="panel-sub">' + block.desc + '</p>';
+    html += '<div class="detail-card">';
+    block.detail.forEach(function (row) {
+      var v = String(row[1]);
+      var vClass = '';
+      if (/^live$/i.test(v)) vClass = 'live';
+      else if (/idle/i.test(v)) vClass = 'idle';
+      html += '<div class="detail-row"><div class="k">' + row[0] + '</div><div class="v ' + vClass + '">' + row[1] + '</div></div>';
+    });
+    html += '</div>';
+    if (block.tech && block.tech.length) {
+      html += '<div class="panel-section-title">Technical notes</div>';
+      block.tech.forEach(function (p) { html += '<p>' + p + '</p>'; });
+    }
+    if (block.struct && block.struct.length) {
+      html += '<div class="panel-section-title">Structure</div>';
+      html += '<div class="struct-list">';
+      var lastGroup = null;
+      block.struct.forEach(function (row) {
+        if (row.group && row.group !== lastGroup) {
+          html += '<div class="struct-group">' + row.group + '</div>';
+          lastGroup = row.group;
+        }
+        html += '<div class="struct-row"><span class="struct-kind">' + row.kind + '</span><span class="struct-text">' + row.text +
+          (row.note ? '<span class="struct-note">' + row.note + '</span>' : '') + '</span></div>';
+      });
+      html += '</div>';
+    }
+    panelBody.innerHTML = html;
+    document.getElementById('backLink').addEventListener('click', function () {
+      selectBlock(null);
+    });
+  }
+
+  function showTab(tab) {
+    currentTab = tab;
+    selectedCode = null;
+    tabWhat.classList.toggle('active', tab === 'what');
+    tabHow.classList.toggle('active', tab === 'how');
+    renderPanelContent(tab === 'what' ? PANEL_WHAT : PANEL_HOW);
+    clearSelectionVisuals();
+    exitDetailScene();
+  }
+  tabWhat.addEventListener('click', function () { showTab('what'); });
+  tabHow.addEventListener('click', function () { showTab('how'); });
+  showTab('what');
+
+  /* ================= SELECTION / HOVER ================= */
+
+  var tooltip = document.getElementById('tooltip');
+  var canvasWrap = document.getElementById('canvasWrap');
+
+  function clearSelectionVisuals() {
+    document.querySelectorAll('.iso-block.selected').forEach(function (n) { n.classList.remove('selected'); });
+    document.querySelectorAll('.legend-item.selected').forEach(function (n) { n.classList.remove('selected'); });
+  }
+
+  function selectBlock(code, enterScene) {
+    if (enterScene === undefined) enterScene = true;
+    clearSelectionVisuals();
+    selectedCode = code;
+    if (!code) {
+      showTab(currentTab === 'detail' ? 'what' : currentTab);
+      exitDetailScene();
+      return;
+    }
+    var node = svg.querySelector('.iso-block[data-code="' + code + '"]');
+    if (node) node.classList.add('selected');
+    var li = legendEl.querySelector('.legend-item[data-code="' + code + '"]');
+    if (li) li.classList.add('selected');
+    tabWhat.classList.remove('active');
+    tabHow.classList.remove('active');
+    renderDetail(byCode[code]);
+    var b = byCode[code];
+    if (enterScene && b.struct && b.struct.length) {
+      enterDetailScene(b);
+    } else {
+      exitDetailScene();
+    }
+  }
+
+  function setHover(code, on) {
+    var node = svg.querySelector('.iso-block[data-code="' + code + '"]');
+    var li = legendEl.querySelector('.legend-item[data-code="' + code + '"]');
+    if (node) node.classList.toggle('hovered', on);
+    if (li) li.classList.toggle('hovered', on);
+  }
+
+  svg.addEventListener('pointerover', function (e) {
+    var g = e.target.closest('.iso-block');
+    if (g) {
+      var code = g.getAttribute('data-code');
+      setHover(code, true);
+      var b = byCode[code];
+      tooltip.innerHTML = '<b>' + code + '</b> — ' + b.label + '<br>' + b.desc;
+      tooltip.classList.add('show');
+      return;
+    }
+    var tile = e.target.closest('.detail-cube');
+    if (tile) {
+      var text = tile.getAttribute('data-text');
+      var note = tile.getAttribute('data-note');
+      tooltip.innerHTML = '<b>' + text + '</b>' + (note ? '<br>' + note : '');
+      tooltip.classList.add('show');
+    }
+  });
+  svg.addEventListener('pointermove', function (e) {
+    if (!tooltip.classList.contains('show')) return;
+    var rect = canvasWrap.getBoundingClientRect();
+    var x = e.clientX - rect.left + 16, y = e.clientY - rect.top + 16;
+    if (x + 240 > rect.width) x = e.clientX - rect.left - 250;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  });
+  svg.addEventListener('pointerout', function (e) {
+    var g = e.target.closest('.iso-block');
+    if (g) { setHover(g.getAttribute('data-code'), false); tooltip.classList.remove('show'); return; }
+    if (e.target.closest('.detail-cube')) tooltip.classList.remove('show');
+  });
+  svg.addEventListener('click', function (e) {
+    var g = e.target.closest('.iso-block');
+    if (g) { selectBlock(g.getAttribute('data-code')); return; }
+    var cube = e.target.closest('.detail-cube');
+    if (cube) selectSubItem(cube);
+  });
+  svg.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var g = e.target.closest('.iso-block');
+    if (g) { e.preventDefault(); selectBlock(g.getAttribute('data-code')); return; }
+    var cube = e.target.closest('.detail-cube');
+    if (cube) { e.preventDefault(); selectSubItem(cube); }
+  });
+
+  function selectSubItem(cubeEl) {
+    document.querySelectorAll('.detail-cube.selected').forEach(function (n) { n.classList.remove('selected'); });
+    cubeEl.classList.add('selected');
+    var block = byCode[selectedCode];
+    if (!block) return;
+    var row = block.struct[parseInt(cubeEl.getAttribute('data-idx'), 10)];
+    if (!row) return;
+    renderSubItemDetail(block, row);
+  }
+
+  function renderSubItemDetail(block, row) {
+    var html = '<button class="back-link" id="subBackLink">← back to ' + block.code + '</button>';
+    html += '<div class="panel-eyebrow">' + row.kind.toUpperCase() + (row.group ? ' · ' + row.group : '') + '</div>';
+    html += '<div class="subitem-code">' + row.text + '</div>';
+    if (row.note) html += '<p class="panel-sub" style="margin-top:14px;">' + row.note + '</p>';
+    html += '<div class="detail-card"><div class="detail-row"><div class="k">Part of</div><div class="v">' + block.code + ' — ' + block.label + '</div></div></div>';
+    panelBody.innerHTML = html;
+    document.getElementById('subBackLink').addEventListener('click', function () {
+      document.querySelectorAll('.detail-cube.selected').forEach(function (n) { n.classList.remove('selected'); });
+      renderDetail(block);
+    });
+  }
+
+  legendEl.addEventListener('mouseover', function (e) {
+    var item = e.target.closest('.legend-item');
+    if (item) setHover(item.getAttribute('data-code'), true);
+  });
+  legendEl.addEventListener('mouseout', function (e) {
+    var item = e.target.closest('.legend-item');
+    if (item) setHover(item.getAttribute('data-code'), false);
+  });
+  legendEl.addEventListener('click', function (e) {
+    var item = e.target.closest('.legend-item');
+    if (item) selectBlock(item.getAttribute('data-code'));
+  });
+  legendEl.addEventListener('keydown', function (e) {
+    var item = e.target.closest('.legend-item');
+    if (!item || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    selectBlock(item.getAttribute('data-code'));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') selectBlock(null);
+  });
+
+  /* ================= PAN / ZOOM ================= */
+
+  var view = { x: 0, y: 0, scale: 1 };
+  var sceneG = null;
+
+  (function wrapSceneInGroup() {
+    var children = Array.prototype.slice.call(svg.childNodes);
+    var g = el('g', { id: 'sceneTransform' });
+    children.forEach(function (c) { g.appendChild(c); });
+    svg.appendChild(g);
+    sceneG = g;
+  })();
+
+  function applyView() {
+    sceneG.setAttribute('transform', 'translate(' + view.x + ',' + view.y + ') scale(' + view.scale + ')');
+  }
+
+  var dragging = false, dragStart = null, viewStart = null;
+  canvasWrap.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('.iso-block') || e.target.closest('.detail-cube') || e.target.closest('button')) return;
+    dragging = true;
+    canvasWrap.classList.add('dragging');
+    dragStart = { x: e.clientX, y: e.clientY };
+    viewStart = { x: view.x, y: view.y };
+    canvasWrap.setPointerCapture(e.pointerId);
+  });
+  canvasWrap.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    view.x = viewStart.x + (e.clientX - dragStart.x);
+    view.y = viewStart.y + (e.clientY - dragStart.y);
+    applyView();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
+    canvasWrap.addEventListener(evt, function () { dragging = false; canvasWrap.classList.remove('dragging'); });
+  });
+
+  function zoomBy(factor) {
+    var newScale = Math.max(0.5, Math.min(2.6, view.scale * factor));
+    view.scale = newScale;
+    applyView();
+  }
+  canvasWrap.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 1.08 : 0.92);
+  }, { passive: false });
+  document.getElementById('zoomIn').addEventListener('click', function () { zoomBy(1.15); });
+  document.getElementById('zoomOut').addEventListener('click', function () { zoomBy(0.87); });
+  document.getElementById('btnReset').addEventListener('click', function () {
+    view = { x: 0, y: 0, scale: 1 };
+    applyView();
+  });
+
+  /* ================= FLOW ANIMATION ================= */
+
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var flowing = false, flowRAF = null, flowT = 0;
+  var btnFlow = document.getElementById('btnFlow');
+  var btnStep = document.getElementById('btnStep');
+  var stepIndex = 0;
+
+  var pulse = el('circle', { r: 5, class: 'flow-pulse', filter: 'url(#softGlow)' });
+  pulse.style.display = 'none';
+  sceneG.appendChild(pulse);
+
+  function pathPoints() {
+    return CYCLE_PATH.map(function (code) { return connPoint(code); });
+  }
+
+  function pointOnPath(t) {
+    var pts = pathPoints();
+    var segs = pts.length - 1;
+    var scaled = t * segs;
+    var i = Math.min(segs - 1, Math.floor(scaled));
+    var localT = scaled - i;
+    var a = pts[i], b = pts[i + 1];
+    return { x: a.x + (b.x - a.x) * localT, y: a.y + (b.y - a.y) * localT, seg: i };
+  }
+
+  function flowTick() {
+    flowT += 0.0035;
+    if (flowT > 1) flowT = 0;
+    var p = pointOnPath(flowT);
+    pulse.setAttribute('cx', p.x);
+    pulse.setAttribute('cy', p.y);
+    document.querySelectorAll('.iso-block.pulsing').forEach(function (n) { n.classList.remove('pulsing'); });
+    var currentCode = CYCLE_PATH[Math.min(CYCLE_PATH.length - 1, Math.round(flowT * (CYCLE_PATH.length - 1)))];
+    var node = svg.querySelector('.iso-block[data-code="' + currentCode + '"]');
+    if (node) node.classList.add('pulsing');
+    flowRAF = requestAnimationFrame(flowTick);
+  }
+
+  function setFlowing(on) {
+    flowing = on;
+    pulse.style.display = on ? '' : 'none';
+    btnFlow.textContent = on ? '⏸ PAUSE THE FLOW' : '▶ RESUME THE FLOW';
+    btnFlow.classList.toggle('active', on);
+    if (on) { flowT = 0; flowTick(); }
+    else { cancelAnimationFrame(flowRAF); document.querySelectorAll('.iso-block.pulsing').forEach(function (n) { n.classList.remove('pulsing'); }); }
+  }
+  btnFlow.addEventListener('click', function () {
+    if (reducedMotion && !flowing) {
+      // Reduced motion: single static step through the whole cycle instead of a continuous loop.
+      setFlowing(false);
+      selectBlock(CYCLE_PATH[0], false);
+      return;
+    }
+    setFlowing(!flowing);
+  });
+
+  btnStep.addEventListener('click', function () {
+    setFlowing(false);
+    var code = CYCLE_PATH[stepIndex % CYCLE_PATH.length];
+    selectBlock(code, false);
+    stepIndex++;
+  });
+
+  /* initial gentle center adjustment */
+  applyView();
+})();
+</script>
