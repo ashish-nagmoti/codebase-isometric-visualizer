@@ -12,6 +12,9 @@ Built as a [Claude Code](https://claude.com/claude-code) skill. Point it
 at a codebase and it produces a single self-contained HTML file — no
 server, no build step, no dependencies at runtime.
 
+Visual direction inspired by [this post](https://x.com/fleetingbits/status/2088016749849682120?s=20)
+from [@fleetingbits](https://x.com/fleetingbits) on X.
+
 ![System view](screenshots/01-system-view.png)
 
 ## What makes this different from a generated architecture diagram
@@ -102,13 +105,13 @@ python -m http.server 4173
 ## Design notes
 
 The palette (khaki ground, black ink linework, cross-hatched cube faces)
-was built to match a specific technical-illustration reference the
-project was commissioned against — deep Prussian blueprint blue was the
-first pass, later revised to match the reference exactly once that
-became the explicit ask. The engine reads every color through CSS custom
-properties, so a different visual direction is a token swap, not a
-rewrite — see `SKILL.md` for what's safe to change vs. what to leave
-alone.
+was built to match the isometric-diagram style in
+[@fleetingbits's original post](https://x.com/fleetingbits/status/2088016749849682120?s=20) —
+deep Prussian blueprint blue was the first pass, later revised to match
+that reference exactly once that became the explicit ask. The engine
+reads every color through CSS custom properties, so a different visual
+direction is a token swap, not a rewrite — see `SKILL.md` for what's
+safe to change vs. what to leave alone.
 
 ## License
 
